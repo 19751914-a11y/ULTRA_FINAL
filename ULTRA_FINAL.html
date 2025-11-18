@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ULTRA FINAL - CAOS SEGURO</title>
+<style>
+  :root{
+    --red:#ff2b2b;
+    --lime:#00ff66;
+    --bg:black;
+    --bsod:#0000aa;
+  }
+  html,body{
+    height:100%;
+    margin:0;
+    background:var(--bg);
+    color:var(--red);
+    font-family: "Consolas", "Courier New", monospace;
+    overflow:hidden;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+
+  /* MAIN UI */
+  #wrapper{
+    width:100%;
+    height:100%;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:20px;
+    box-sizing:border-box;
+  }
+
+  h1#title{
+    font-size:46px;
+    margin:0 0 10px 0;
+    text-transform:uppercase;
+    letter-spacing:2px;
+  }
+  p#sub{margin:0 0 20px 0;color:#ffb3b3;}
+
+  button#start{
+    padding:12px 20px;
+    font-size:18px;
+    cursor:pointer;
+    border:2px solid var(--red);
+    background:transparent;
+    color:var(--red);
+    border-radius:8px;
+  }
+
+  /* little fake windows */
+  .fakeWin{
+    position:absolute;
+    padding:8px 12px;
+    background:rgba(0,0,0,0.85);
+    border:2px solid var(--lime);
+    color:var(--lime);
+    font-size:12px;
+    z-index:20;
+    pointer-events:none;
+    transform:translate(-50%,-50%);
+  }
+
+  /* FLASH / SHAKE */
+  .shake{
+    animation:shake 0.05s infinite;
+  }
+  @keyframes shake{
+    0%{transform:translate(0,0) rotate(0deg)}
+    25%{transform:translate(15px,-8px) rotate(1deg)}
+    50%{transform:translate(-15px,12px) rotate(-1deg)}
+    75%{transform:translate(10px,10px) rotate(2deg)}
+    100%{transform:translate(0,0) rotate(0deg)}
+  }
+
+  /* MATRIX CANVAS */
+  #matrixCanvas{
+    position:fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    z-index:5;
+    display:none;
+    pointer-events:none;
+  }
+
+  /* 3D cube container */
+  #cubeWrap{
+    width:220px; height:220px;
+    perspective:800px;
+    margin-top:20px;
+    display:none;
+    z-index:15;
+  }
+  .cube{
+    width:100%; height:100%;
+    position:relative;
+    transform-style:preserve-3d;
+    animation:spin 3s linear infinite;
+  }
+  .cube .face{
+    position:absolute;
+    width:100%; height:100%;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:bold; font-size:20px; color:#111;
+    background:linear-gradient(145deg,#ff9a9e,#fad0c4);
+    border:2px solid #222;
+    box-sizing:border-box;
+    opacity:0.95;
+  }
+  .f1{ transform:rotateY(0deg) translateZ(110px); }
+  .f2{ transform:rotateY(90deg) translateZ(110px); }
+  .f3{ transform:rotateY(180deg) translateZ(110px); }
+  .f4{ transform:rotateY(-90deg) translateZ(110px); }
+  .f5{ transform:rotateX(90deg) translateZ(110px); }
+  .f6{ transform:rotateX(-90deg) translateZ(110px); }
+
+  @keyframes spin{
+    0%{transform:rotateX(0) rotateY(0)}
+    100%{transform:rotateX(360deg) rotateY(360deg)}
+  }
+
+  /* BSOD overlay */
+  #bsod{
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    background:var(--bsod); color:white; z-index:60;
+    display:flex; align-items:center; justify-content:center;
+    padding:40px; box-sizing:border-box;
+    text-align:left; font-size:20px;
+    opacity:0; pointer-events:none;
+    transition:opacity 400ms ease;
+  }
+
+  /* blackout simulating closing */
+  #closing{
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    background:black; color:white; z-index:70; display:flex;
+    align-items:center; justify-content:center; font-size:36px;
+    opacity:0; pointer-events:none;
+  }
+
+  /* GLITCH TEXT */
+  .glitch {
+    position:relative;
+    color:#ff2b2b;
+    font-size:48px;
+    letter-spacing:3px;
+    display:inline-block;
+    z-index:30;
+  }
+  .glitch::before, .glitch::after{
+    content:attr(data-text);
+    position:absolute; left:0; top:0;
+    width:100%;
+    overflow:hidden;
+    clip:rect(0, 9999px, 0, 0);
+  }
+  .glitch::before{
+    left:2px; text-shadow:-2px 0 #00ff66;
+    animation:glitchTop 2s infinite linear alternate-reverse;
+  }
+  .glitch::after{
+    left:-2px; text-shadow:-2px 0 #ff0077;
+    animation:glitchBottom 1.6s infinite linear alternate-reverse;
+  }
+  @keyframes glitchTop{
+    0%{clip:rect(0,9999px,0,0)}
+    10%{clip:rect(0,9999px,40px,0)}
+    20%{clip:rect(30px,9999px,60px,0)}
+    30%{clip:rect(0,9999px,20px,0)}
+    100%{clip:rect(0,9999px,0,0)}
+  }
+  @keyframes glitchBottom{
+    0%{clip:rect(0,9999px,0,0)}
+    10%{clip:rect(50px,9999px,90px,0)}
+    20%{clip:rect(10px,9999px,30px,0)}
+    30%{clip:rect(70px,9999px,110px,0)}
+    100%{clip:rect(0,9999px,0,0)}
+  }
+
+  /* tiny UI hint */
+  #hint{ position:fixed; bottom:12px; left:12px; color:#aaa; font-size:12px; z-index:100; }
+</style>
+</head>
+<body>
+
+<div id="wrapper">
+  <h1 id="title">ULTRA FINAL — MODO DEMO</h1>
+  <p id="sub">Haz clic en la pantalla para activar la secuencia completa. (100% seguro, solo efectos)</p>
+  <button id="start">ACTIVAR TODO</button>
+
+  <div id="cubeWrap" aria-hidden="true">
+    <div class="cube" id="cube">
+      <div class="face f1">ERROR</div>
+      <div class="face f2">CRASH</div>
+      <div class="face f3">FAIL</div>
+      <div class="face f4">VIRUS</div>
+      <div class="face f5">PANIC</div>
+      <div class="face f6">OFF</div>
+    </div>
+  </div>
+
+  <div style="height:20px;"></div>
+  <div class="glitch" id="glitchText" data-text="SISTEMA COMPROMETIDO">SISTEMA COMPROMETIDO</div>
+</div>
+
+<canvas id="matrixCanvas"></canvas>
+<div id="bsod" aria-hidden="true">
+  <div>
+    <h2 style="font-size:44px;margin:0 0 10px 0;">:(  CRITICAL SYSTEM FAILURE</h2>
+    <p>Se ha detenido el sistema para evitar daños. Recolectando información del error...</p>
+    <p>Stop code: 0x000000EF - CRITICAL_PROCESS_DIED</p>
+    <p>Si aparece este mensaje en un equipo que no es tuyo, cierra esta pestaña.</p>
+  </div>
+</div>
+
+<div id="closing" aria-hidden="true">CERRANDO SISTEMA...  <span id="countdown">5</span></div>
+
+<div id="hint">Consejo: si el audio te molesta, baja el volumen del navegador.</div>
+
+<!-- audio (breve loop) -->
+<audio id="sound" preload="auto">
+  <source src="data:audio/wav;base64,UklGRhQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=" type="audio/wav">
+</audio>
+
+<script>
+/* ======= UTILIDADES ======= */
+const startBtn = document.getElementById('start');
+const wrapper = document.getElementById('wrapper');
+const matrixCanvas = document.getElementById('matrixCanvas');
+const bsod = document.getElementById('bsod');
+const closing = document.getElementById('closing');
+const cubeWrap = document.getElementById('cubeWrap');
+const glitchText = document.getElementById('glitchText');
+const sound = document.getElementById('sound');
+let fakeWinInterval, fakeWinTimer, colorTimer, matrixTimer, spamTimer;
+
+/* On-click activation (user interaction required for audio in many browsers) */
+startBtn.addEventListener('click', activateAll);
+
+function activateAll(){
+  // Prevent double activation
+  startBtn.disabled = true;
+  startBtn.innerText = "ACTIVADO";
+
+  // request fullscreen (user gesture)
+  if(document.documentElement.requestFullscreen){
+    document.documentElement.requestFullscreen().catch(()=>{/*ignore*/});
+  }
+
+  // play sound (short loop)
+  try{ sound.currentTime = 0; sound.play(); }catch(e){/*mute*/}
+
+  // start color flashing & shake
+  document.body.classList.add('shake');
+  colorTimer = setInterval(()=> {
+    document.body.style.background = `rgb(${rand(0,255)},${rand(0,255)},${rand(0,255)})`;
+  }, 60);
+
+  // fake windows popping
+  fakeWinInterval = setInterval(spawnFakeWin, 140);
+  // show matrix after 3s
+  setTimeout(startMatrix, 3000);
+  // show 3D cube after 4s
+  setTimeout(()=>{ cubeWrap.style.display = 'block'; }, 4000);
+  // increase text spam (glitch) after 1.5s
+  setTimeout(()=>{ startTextSpam(); }, 1500);
+  // simulate "cerrar" and reopen sequence after 9s
+  setTimeout(simulateCloseAndReopen, 9000);
+}
+
+/* Random helper */
+function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+/* ====== FAKE WINDOWS ====== */
+function spawnFakeWin(){
+  const d = document.createElement('div');
+  d.className = 'fakeWin';
+  d.style.left = rand(5,95)+'vw';
+  d.style.top = rand(5,95)+'vh';
+  d.style.opacity = 0.95;
+  d.style.transform = `translate(-50%,-50%) rotate(${rand(-6,6)}deg)`;
+  d.innerText = `ERROR 0x${rand(1000,999999).toString(16).toUpperCase()}`;
+  document.body.appendChild(d);
+  setTimeout(()=>{ d.style.transition = 'opacity 300ms'; d.style.opacity = 0; }, 1200);
+  setTimeout(()=> d.remove(), 1800);
+}
+
+/* ====== MATRIX EFFECT (canvas) ====== */
+function startMatrix(){
+  matrixCanvas.style.display = 'block';
+  const ctx = matrixCanvas.getContext('2d');
+  const devicePixelRatio = window.devicePixelRatio || 1;
+  function resize(){
+    matrixCanvas.width = innerWidth * devicePixelRatio;
+    matrixCanvas.height = innerHeight * devicePixelRatio;
+    matrixCanvas.style.width = innerWidth + 'px';
+    matrixCanvas.style.height = innerHeight + 'px';
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const cols = Math.floor(window.innerWidth / 14);
+  const drops = new Array(cols).fill(0);
+  matrixTimer = setInterval(()=>{
+    ctx.fillStyle = 'rgba(0,0,0,0.07)';
+    ctx.fillRect(0,0,window.innerWidth,window.innerHeight);
+    ctx.fillStyle = '#00FF66';
+    ctx.font = '14px Consolas';
+    for(let i=0;i<drops.length;i++){
+      const v = Math.random() > 0.97 ? String.fromCharCode(48 + Math.floor(Math.random()*10)) : (Math.random()>0.85 ? String.fromCharCode(65+Math.floor(Math.random()*26)) : Math.floor(Math.random()*2));
+      ctx.fillText(v, i*14, drops[i]*14);
+      if(drops[i]*14 > window.innerHeight && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }, 30);
+}
+
+/* ====== GLITCH / TEXT SPAM ====== */
+function startTextSpam(){
+  // make glitch text jitter
+  glitchText.style.transition = 'transform 60ms';
+  spamTimer = setInterval(()=>{
+    glitchText.style.transform = `translate(${rand(-8,8)}px,${rand(-8,8)}px) skew(${rand(-8,8)}deg)`;
+    // also create small red messages
+    const m = document.createElement('div');
+    m.className = 'fakeWin';
+    m.style.background = 'rgba(255,0,0,0.08)';
+    m.style.border = '1px solid rgba(255,20,20,0.8)';
+    m.style.color = '#ffaaaa';
+    m.style.left = rand(10,90)+'vw';
+    m.style.top = rand(10,90)+'vh';
+    m.style.fontSize = '13px';
+    m.style.padding = '6px 8px';
+    m.innerText = `PANIC ${rand(10,999)}`;
+    document.body.appendChild(m);
+    setTimeout(()=>m.remove(),1200);
+  }, 80);
+}
+
+/* ====== SIMULATED CLOSE & REOPEN SEQUENCE ====== */
+function simulateCloseAndReopen(){
+  // stop some effects gracefully
+  clearInterval(matrixTimer);
+  clearInterval(fakeWinInterval);
+  clearInterval(spamTimer);
+
+  // A: Show "closing" overlay with countdown
+  closing.style.pointerEvents = 'auto';
+  closing.style.opacity = 1;
+
+  let c = 5;
+  document.getElementById('countdown').innerText = c;
+  const cd = setInterval(()=>{
+    c--;
+    document.getElementById('countdown').innerText = c;
+    if(c<=0){
+      clearInterval(cd);
+      // Hide main UI to simulate "closed"
+      wrapper.style.opacity = 0;
+      wrapper.style.filter = 'blur(8px)'; // visual
+      // small pause
+      setTimeout(()=> {
+        // B: Show BSOD full-screen (simulated crash)
+        bsod.style.pointerEvents = 'auto';
+        bsod.style.opacity = 1;
+
+        // stop audio briefly to simulate shutdown
+        try{ sound.pause(); sound.currentTime = 0; }catch(e){}
+
+        // C: after a bit "reopen" with dramatic effects
+        setTimeout(()=> {
+          // hide bsod
+          bsod.style.opacity = 0;
+          bsod.style.pointerEvents = 'none';
+
+          // "reboot" visual: flash and re-enable effects
+          flashScreen(6, ()=>{
+            wrapper.style.opacity = 1;
+            wrapper.style.filter = 'none';
+            // resume some effects: matrix + cube + sound
+            startMatrix(); // restarts matrix
+            cubeWrap.style.display = 'block';
+            try{ sound.play(); }catch(e){}
+            // more intense fake windows
+            fakeWinInterval = setInterval(spawnFakeWin, 100);
+            // final glitch ramp
+            setTimeout(()=> {
+              // stop the shake but keep visual chaos
+              document.body.classList.remove('shake');
+              // quick color strobe
+              let t = 0;
+              const strobe = setInterval(()=> {
+                document.body.style.background = t%2===0 ? '#110000' : '#001100';
+                t++;
+                if(t>16) clearInterval(strobe);
+              },60);
+            },400);
+          });
+
+        }, 3000);
+      }, 700);
+    }
+  }, 1000);
+}
+
+/* tiny flash helper */
+function flashScreen(times, cb){
+  let t=0;
+  const int = setInterval(()=> {
+    document.body.style.background = t%2===0 ? '#ffffff' : '#000000';
+    t++;
+    if(t>times){
+      clearInterval(int);
+      document.body.style.background = 'black';
+      if(cb) cb();
+    }
+  },120);
+}
+
+/* cleanup when user leaves (avoid runaway intervals) */
+window.addEventListener('beforeunload', ()=>{
+  clearInterval(fakeWinInterval);
+  clearInterval(colorTimer);
+  clearInterval(matrixTimer);
+  clearInterval(spamTimer);
+});
+
+/* small UX: pressing ESC exits fullscreen (browser default), clicking restarts */
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'r' || e.key === 'R'){
+    // restart visual (safe)
+    location.reload();
+  }
+});
+
+</script>
+</body>
+</html>
